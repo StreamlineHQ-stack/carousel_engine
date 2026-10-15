@@ -5,18 +5,20 @@ import random
 import streamlit as st
 import google.generativeai as genai
 
-# Dual-safe API key resolution: check Streamlit secrets first, then local environment variables
+# Dual-safe API key resolution with explicit fallback logging
 API_KEY = ""
 try:
     if hasattr(st, "secrets") and "GEMINI_API_KEY" in st.secrets:
         API_KEY = st.secrets["GEMINI_API_KEY"]
-except Exception:
-    pass
+    elif "GEMINI_API_KEY" in os.environ:
+        API_KEY = os.environ["GEMINI_API_KEY"]
+except Exception as e:
+    st.error(f"Error loading secrets: {e}")
 
-if not API_KEY:
-    API_KEY = os.environ.get("GEMINI_API_KEY", "")
-
-genai.configure(api_key=API_KEY)
+if API_KEY:
+    genai.configure(api_key=API_KEY)
+else:
+    st.warning("⚠️ GEMINI_API_KEY not found in Streamlit Secrets!")
 
 def get_fallback_deck(input_text, slide_count, mode):
     """Zero-failure local fallback engine with strict narrative sequencing."""
